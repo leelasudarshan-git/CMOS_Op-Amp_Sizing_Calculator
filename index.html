@@ -3,316 +3,503 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CMOS Op-Amp Sizing & Schematic Calculator (5T OTA & Two-Stage Miller)</title>
+  <title>CMOS Op-Amp gm/ID Sizing & Schematic Cockpit</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-    body { font-family: 'Inter', sans-serif; background-color: #f8fafc; color: #0f172a; }
-    .card-shadow { box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03); }
-    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
-    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-    .accent-gradient { background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%); }
-    svg text { font-family: 'Inter', sans-serif; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap');
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .card-shadow {
+      box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+    }
+
+    .accent-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%);
+    }
+
+    /* Responsive Dashboard Container: 95% on Mobile, 80% on Desktop */
+    .dashboard-shell {
+      width: 95%;
+      max-width: none;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    @media (min-width: 900px) {
+      .dashboard-shell {
+        width: 80%;
+      }
+    }
+
+    /* Guaranteed Two-Column Cockpit Grid */
+    .cockpit-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+
+    @media (min-width: 900px) {
+      .cockpit-grid {
+        grid-template-columns: 330px minmax(0, 1fr);
+        gap: 1.5rem;
+      }
+    }
+
+    /* Sub-grid for Sizing Matrix + Schematic inside Right Workspace */
+    .matrix-schematic-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (min-width: 1180px) {
+      .matrix-schematic-grid {
+        grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      }
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+
+    svg text {
+      font-family: 'Inter', sans-serif;
+      user-select: none;
+    }
   </style>
 </head>
-<body class="min-h-screen py-6 px-4 sm:px-6 lg:px-8 custom-scrollbar">
+<body class="min-h-screen py-5 custom-scrollbar">
 
-  <div class="max-w-[1500px] mx-auto space-y-6">
+  <div class="dashboard-shell space-y-5">
 
     <!-- Header -->
-    <header class="bg-white rounded-2xl p-6 border border-slate-200 card-shadow flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-      <div class="flex items-center gap-3">
-        <span class="p-3 accent-gradient text-white rounded-xl font-extrabold text-xl shadow-md shadow-indigo-200">
-          A<sub>v</sub>
-        </span>
+    <header class="bg-white rounded-2xl p-5 border border-slate-200 card-shadow flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-12 h-12 rounded-2xl accent-gradient text-white flex items-center justify-center font-extrabold text-base shadow-md shadow-indigo-200 shrink-0">
+          g<sub>m</sub>/I<sub>D</sub>
+        </div>
         <div>
-          <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">CMOS Op-Amp Sizing & Schematic Calculator</h1>
-          <p class="mt-1 text-xs sm:text-sm text-slate-600">
-            Real-time transistor synthesis for <strong>5-Transistor OTA</strong> and <strong>Two-Stage Miller Op-Amp</strong> topologies.
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-lg sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+              CMOS Op-Amp g<sub>m</sub>/I<sub>D</sub> Sizing &amp; Schematic Cockpit
+            </h1>
+            <span class="px-2.5 py-0.5 bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-full text-[11px] font-bold">
+              Pre-Layout Engine
+            </span>
+          </div>
+          <p class="mt-0.5 text-xs sm:text-sm text-slate-600">
+            Exact small-signal pole-zero synthesis, per-transistor saturation diagnostics, and nanometer sizing for <strong>5T OTA</strong> &amp; <strong>Two-Stage Miller</strong> architectures.
           </p>
         </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2 bg-slate-100 p-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 justify-center">
-        <span class="px-3 py-1.5 bg-white rounded-lg shadow-sm text-indigo-600 font-bold border border-slate-200">Scale: nm ($W$ & $L$)</span>
-        <span class="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-lg border border-emerald-200 font-bold">SPICE Biasing Matched</span>
+
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <span class="px-3 py-1.5 bg-slate-100 text-indigo-700 rounded-xl border border-slate-200 text-xs font-bold">
+          Scale: nm (W &amp; L)
+        </span>
+        <span class="px-3 py-1.5 bg-emerald-50 text-emerald-700 rounded-xl border border-emerald-200 text-xs font-bold">
+          Zero-Approx Bode Engine
+        </span>
       </div>
     </header>
 
-    <!-- Main Grid Layout -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <!-- Main Two-Column Cockpit -->
+    <div class="cockpit-grid">
 
-      <!-- Left Column: Inputs -->
-      <div class="lg:col-span-4 space-y-5">
+      <!-- =================================================================== -->
+      <!-- LEFT COLUMN: SYNTHESIS INPUTS                                       -->
+      <!-- =================================================================== -->
+      <aside class="space-y-4 min-w-0">
 
-        <!-- Process Technology Node -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 card-shadow space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <!-- Card 1: Process Technology Node -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 card-shadow space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
             <h2 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
-              1. Process Technology Node
+              <span class="w-2.5 h-2.5 rounded-full bg-indigo-600 shrink-0"></span>
+              <span>1. Process Technology Node</span>
             </h2>
-            <span class="text-[10px] font-bold px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md">Auto V<sub>DD</sub></span>
+            <span class="text-[10px] font-bold px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md border border-indigo-100">
+              BSIM4 Calibrated
+            </span>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1" for="processNode">Process Node</label>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1" for="processNode">Process Node</label>
               <select id="processNode" onchange="handleProcessChange()" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl focus:ring-2 focus:ring-indigo-500 p-2.5 font-bold">
-                <option value="180">180 nm Node (1.8V)</option>
-                <option value="90">90 nm Node (1.2V)</option>
-                <option value="45" selected>45 nm Node (1.1V)</option>
+                <option value="180">180 nm (gpdk180 • 1.8V)</option>
+                <option value="90">90 nm (gpdk090 • 1.2V)</option>
+                <option value="45" selected>45 nm (gpdk045 • 1.1V)</option>
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">Supply (V<sub>DD</sub>)</label>
-              <input type="text" id="vddDisplay" value="1.1 V" readonly class="w-full bg-slate-100 border border-slate-200 text-slate-500 text-xs rounded-xl p-2.5 font-semibold cursor-not-allowed" />
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1" for="vddDisplay">Supply (V<sub>DD</sub>)</label>
+              <input type="text" id="vddDisplay" value="1.1 V" readonly class="w-full bg-slate-100 border border-slate-200 text-slate-700 text-xs rounded-xl p-2.5 font-mono font-bold cursor-not-allowed" />
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- Target Performance Specs -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 card-shadow space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <!-- Card 2: Target Circuit Specs -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 card-shadow space-y-3.5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
             <h2 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
-              2. Target Circuit Specs
+              <span class="w-2.5 h-2.5 rounded-full bg-blue-600 shrink-0"></span>
+              <span>2. Target Circuit Specs</span>
             </h2>
-            <span class="text-[10px] font-bold px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md">Top-Level</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md border border-blue-100">
+              Architecture
+            </span>
           </div>
 
-          <div class="space-y-3.5">
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1" for="topology">Op-Amp Topology</label>
-              <select id="topology" onchange="handleTopologyChange()" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl focus:ring-2 focus:ring-indigo-500 p-2.5 font-bold text-indigo-700">
-                <option value="5T" selected>5-Transistor Single-Stage OTA (M1-M5)</option>
-                <option value="TwoStage">Two-Stage Miller Op-Amp (M1-M8 + Rz/Cc)</option>
-              </select>
-            </div>
+          <div>
+            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1" for="topology">Op-Amp Topology</label>
+            <select id="topology" onchange="handleTopologyChange()" class="w-full bg-slate-50 border border-slate-300 text-indigo-700 text-xs rounded-xl focus:ring-2 focus:ring-indigo-500 p-2.5 font-bold">
+              <option value="5T" selected>5-Transistor Single-Stage OTA (M1–M5)</option>
+              <option value="TwoStage">Two-Stage Miller Op-Amp (M1–M8 + Rz/Cc)</option>
+            </select>
+          </div>
 
-            <!-- Target Gain Slider -->
+          <!-- Target DC Gain Av0 -->
+          <div>
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="block text-[10px] font-bold text-slate-500 uppercase" for="targetGain">Target DC Gain A<sub>v0</sub> (dB)</label>
+              <span id="gainRangeLabel" class="text-[11px] font-bold text-indigo-600">Range: 15–28 dB</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <input type="range" id="targetGainSlider" min="15" max="28" step="1" value="20" oninput="syncGainFromSlider()" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600" />
+              <input type="number" id="targetGain" value="20" min="10" max="100" step="1" oninput="syncGainFromInput()" class="w-16 bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2 font-mono font-bold text-center shrink-0" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1" for="gbw">GBW (MHz)</label>
+              <input type="number" id="gbw" value="100" min="1" step="5" oninput="calculateSizing()" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1" for="cload">C<sub>L</sub> (pF)</label>
+              <input type="number" id="cload" value="1.0" min="0.05" step="0.1" oninput="calculateSizing()" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1" for="slewRate">SR (V/μs)</label>
+              <input type="number" id="slewRate" value="50" min="1" step="5" oninput="calculateSizing()" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2 font-mono font-bold" />
+            </div>
+          </div>
+        </section>
+
+        <!-- Card 3: gm/ID, Length & Vicm -->
+        <section class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 card-shadow space-y-3.5">
+          <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+            <h2 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5 whitespace-nowrap">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0"></span>
+              <span>3. g<sub>m</sub>/I<sub>D</sub>, Length &amp; V<sub>icm</sub></span>
+            </h2>
+            <div class="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg border border-slate-200 shrink-0">
+              <button id="btnModeAuto" type="button" onclick="setLengthMode('auto')" class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-white text-indigo-700 shadow-sm border border-slate-200 transition">Auto L</button>
+              <button id="btnModeManual" type="button" onclick="setLengthMode('manual')" class="px-2 py-0.5 text-[10px] font-semibold rounded-md text-slate-600 hover:text-slate-900 transition">Custom L</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
             <div>
               <div class="flex justify-between items-center mb-1">
-                <label class="block text-[11px] font-semibold text-slate-600 uppercase" for="targetGain">Target DC Gain A<sub>V</sub> (dB)</label>
-                <span id="gainRangeLabel" class="text-xs font-bold text-indigo-600">Range: 15–28 dB</span>
+                <label class="block text-[10px] font-bold text-slate-600" for="channelLengthInput">Length L (nm)</label>
+                <span id="lModeStatusBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">Gain Driven</span>
               </div>
-              <div class="flex items-center gap-3">
-                <input type="range" id="targetGainSlider" min="15" max="28" step="1" value="20" oninput="syncGainFromSlider()" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600" />
-                <input type="number" id="targetGain" value="20" min="10" max="100" step="1" oninput="syncGainFromInput()" class="w-16 bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl focus:ring-2 focus:ring-indigo-500 p-2 font-bold text-center" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1" for="gbw">GBW (MHz)</label>
-                <input type="number" id="gbw" value="100" min="1" step="5" oninput="calculateSizing()" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl focus:ring-2 focus:ring-indigo-500 p-2 font-medium" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-600 mb-1" for="cload">Load Cap C<sub>L</sub> (pF)</label>
-                <input type="number" id="cload" value="1.0" min="0.05" step="0.1" oninput="calculateSizing()" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl focus:ring-2 focus:ring-indigo-500 p-2 font-medium" />
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-[11px] font-semibold text-slate-600 mb-1" for="slewRate">Slew Rate SR (V/μs)</label>
-              <input type="number" id="slewRate" value="50" min="1" step="5" oninput="calculateSizing()" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl focus:ring-2 focus:ring-indigo-500 p-2 font-medium" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Length & Efficiency Controls -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 card-shadow space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h2 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-              3. Channel Length & Biasing Mode
-            </h2>
-            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
-              <button id="btnModeAuto" onclick="setLengthMode('auto')" class="px-2 py-0.5 text-[10px] font-bold rounded-md bg-white text-indigo-700 shadow-sm border border-slate-200">Auto L</button>
-              <button id="btnModeManual" onclick="setLengthMode('manual')" class="px-2 py-0.5 text-[10px] font-semibold rounded-md text-slate-600 hover:text-slate-900">Custom L</button>
-            </div>
-          </div>
-
-          <div class="space-y-3">
-            <div>
-              <div class="flex justify-between items-center mb-1">
-                <label class="block text-[11px] font-semibold text-slate-600" for="channelLengthInput">Channel Length L (nm)</label>
-                <span id="lModeStatusBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-100">Gain Driven</span>
-              </div>
-              <input type="number" id="channelLengthInput" min="45" max="5000" step="5" oninput="handleManualLengthInput()" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2 font-bold" />
+              <input type="number" id="channelLengthInput" min="45" max="5000" step="5" oninput="handleManualLengthInput()" class="w-full bg-slate-100 border border-slate-200 text-indigo-700 text-xs rounded-xl p-2 font-mono font-bold" />
             </div>
 
             <div>
               <div class="flex justify-between items-center mb-1">
-                <label class="block text-[11px] font-semibold text-slate-600" for="gmid">g<sub>m</sub>/I<sub>D</sub> Efficiency (V<sup>-1</sup>)</label>
-                <span id="gmidRegionBadge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Moderate Inv</span>
+                <label class="block text-[10px] font-bold text-slate-600" for="gmid">g<sub>m</sub>/I<sub>D</sub> (V<sup>-1</sup>)</label>
+                <span id="gmidRegionBadge" class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">Moderate</span>
               </div>
-              <input type="range" id="gmidSlider" min="4" max="22" step="0.5" value="12" oninput="syncGMIDFromSlider()" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600 mb-1" />
-              <input type="number" id="gmid" value="12" min="4" max="22" step="0.5" oninput="syncGMIDFromInput()" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-1.5 font-semibold text-center" />
+              <input type="number" id="gmid" value="12" min="4" max="22" step="0.5" oninput="syncGMIDFromInput()" class="w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl p-2 font-mono font-bold text-center" />
             </div>
           </div>
-        </div>
 
-        <button onclick="calculateSizing()" class="w-full py-3 px-4 accent-gradient text-white font-bold text-xs uppercase tracking-wider rounded-xl card-shadow transition hover:opacity-95">
-          Re-Synthesize Circuit Matrix
-        </button>
+          <div>
+            <div class="flex justify-between text-[9px] text-slate-400 font-semibold mb-1">
+              <span>4 V⁻¹ (Fast)</span>
+              <span>12 V⁻¹ (Balanced)</span>
+              <span>22 V⁻¹ (Low Power)</span>
+            </div>
+            <input type="range" id="gmidSlider" min="4" max="22" step="0.5" value="12" oninput="syncGMIDFromSlider()" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-600" />
+          </div>
 
-      </div>
+          <!-- Input Common-Mode Bias (Vout,DC locked to VDD/2) -->
+          <div class="pt-2.5 border-t border-slate-100 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-500">Input Common-Mode Bias</span>
+              <button type="button" onclick="resetBiasDefaults()" class="text-[10px] font-bold text-indigo-600 hover:underline">Reset Default</button>
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
+              <div class="flex justify-between text-[11px] font-semibold text-slate-600 mb-1">
+                <span>V<sub>icm</sub> (Common-Mode)</span>
+                <span id="vicmValLabel" class="font-mono font-bold text-indigo-600">0.64 V</span>
+              </div>
+              <input type="range" id="vicmSlider" min="0.05" max="1.1" step="0.01" value="0.64" oninput="calculateSizing()" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600" />
+              <div class="flex justify-between text-[9px] text-slate-400 mt-1">
+                <span>0.05 V (M5 Limit)</span>
+                <span>V<sub>DD</sub> (M1/M2 Limit)</span>
+              </div>
+            </div>
+          </div>
 
-      <!-- Right Column: Results & Schematics -->
-      <div class="lg:col-span-8 space-y-5">
+          <button type="button" onclick="calculateSizing()" class="w-full py-2.5 px-4 accent-gradient text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-sm hover:opacity-95 active:scale-[0.99] transition">
+            Re-Synthesize Circuit Matrix
+          </button>
+        </section>
 
-        <!-- Executive Performance Summary -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 card-shadow">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+      </aside>
+
+      <!-- =================================================================== -->
+      <!-- RIGHT COLUMN: ANALYTICAL WORKSPACE                                  -->
+      <!-- =================================================================== -->
+      <main class="space-y-5 min-w-0">
+
+        <!-- Card A: Exact Small-Signal Pole-Zero & AC Metrics -->
+        <section class="bg-white rounded-2xl p-5 border border-slate-200 card-shadow">
+          <div class="flex flex-wrap items-center justify-between border-b border-slate-100 pb-3 mb-3.5 gap-2">
             <h2 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-              Extracted Performance & Gain Match
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
+              <span>Exact Small-Signal Pole-Zero &amp; AC Metrics</span>
             </h2>
-            <span id="topologyBadge" class="text-xs font-bold px-2.5 py-1 bg-indigo-50 text-indigo-700 rounded-lg border border-indigo-200">5-Transistor Single-Stage OTA</span>
+            <span id="topologyHeaderBadge" class="text-[11px] font-bold px-2.5 py-0.5 bg-indigo-50 text-indigo-700 rounded-lg border border-indigo-200">
+              5-Transistor Single-Stage OTA
+            </span>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
             <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <span class="block text-[10px] font-medium text-slate-500 uppercase">Target DC Gain</span>
-              <span class="block text-base font-extrabold text-slate-700 mt-0.5" id="resTargetGain">20.0 dB</span>
+              <span class="block text-[10px] font-semibold text-slate-500 uppercase">DC Gain A<sub>v0</sub></span>
+              <span class="block text-sm font-mono font-extrabold text-emerald-600 mt-1" id="resAchievedGain">20.1 dB</span>
             </div>
             <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <span class="block text-[10px] font-medium text-slate-500 uppercase">Achieved DC Gain</span>
-              <span class="block text-base font-extrabold text-emerald-600 mt-0.5" id="resAchievedGain">20.1 dB</span>
+              <span class="block text-[10px] font-semibold text-slate-500 uppercase">Dominant f<sub>p1</sub></span>
+              <span class="block text-sm font-mono font-extrabold text-slate-800 mt-1" id="resFp1">9.9 MHz</span>
             </div>
             <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <span class="block text-[10px] font-medium text-slate-500 uppercase">Required Length (L)</span>
-              <span class="block text-base font-extrabold text-indigo-600 mt-0.5" id="resReqL">200 nm</span>
+              <span class="block text-[10px] font-semibold text-slate-500 uppercase">2nd Pole f<sub>p2</sub></span>
+              <span class="block text-sm font-mono font-extrabold text-slate-800 mt-1" id="resFp2">480 MHz</span>
             </div>
             <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
-              <span class="block text-[10px] font-medium text-slate-500 uppercase">Total Power (P<sub>DC</sub>)</span>
-              <span class="block text-base font-extrabold text-slate-900 mt-0.5" id="resPower">115.2 μW</span>
+              <span class="block text-[10px] font-semibold text-slate-500 uppercase">UGBW</span>
+              <span class="block text-sm font-mono font-extrabold text-indigo-600 mt-1" id="resUgbw">100.0 MHz</span>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <span class="block text-[10px] font-semibold text-slate-500 uppercase">Phase Margin</span>
+              <span class="block text-sm font-mono font-extrabold text-emerald-600 mt-1" id="resPm">78.2°</span>
+            </div>
+            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+              <span class="block text-[10px] font-semibold text-slate-500 uppercase">Total Power</span>
+              <span class="block text-sm font-mono font-extrabold text-slate-900 mt-1" id="resPower">115.2 μW</span>
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- SPICE Bias Voltages Panel -->
-        <div class="bg-white rounded-2xl p-5 border border-slate-200 card-shadow">
-          <h2 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider border-b border-slate-100 pb-2 mb-3 flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-            Calculated SPICE Bias Voltages
-          </h2>
-          <div id="biasVoltageGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-            <!-- Dynamically populated -->
+        <!-- Card B: Per-Transistor Operating Region Diagnostics -->
+        <section class="bg-white rounded-2xl p-5 border border-slate-200 card-shadow space-y-3">
+          <div class="flex flex-wrap items-center justify-between border-b border-slate-100 pb-2.5 gap-2">
+            <h2 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500 shrink-0"></span>
+              <span>Per-Transistor Operating Region Diagnostics (V<sub>DS</sub> vs. V<sub>DS,sat</sub>)</span>
+            </h2>
+            <span id="overallSatSummary" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+              All Devices in SAT
+            </span>
           </div>
-        </div>
 
-        <!-- Main Display: Matrix & Schematic Side-by-Side -->
-        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div id="satPillsContainer" class="flex flex-wrap gap-2">
+            <!-- Dynamically populated M1..M5 or M1..M8 pills -->
+          </div>
 
-          <!-- Device Sizing Table -->
-          <div class="xl:col-span-7 bg-white rounded-2xl p-5 border border-slate-200 card-shadow">
-            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-3">
+          <div id="satDiagnosticAlert" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs space-y-1.5">
+            <!-- Dynamically populated plain-language root-cause fixes -->
+          </div>
+        </section>
+
+        <!-- Card C: Interactive Dual-Panel Small-Signal AC Bode Plot -->
+        <section class="bg-white rounded-2xl p-5 border border-slate-200 card-shadow space-y-3">
+          <div class="flex flex-wrap items-center justify-between border-b border-slate-100 pb-2.5 gap-2">
+            <div class="min-w-0">
               <h2 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
-                Device Sizing Matrix (nm Scale)
+                <span class="w-2.5 h-2.5 rounded-full bg-indigo-600 shrink-0"></span>
+                <span>Exact Small-Signal AC Bode Response (10 Hz – 10 GHz)</span>
               </h2>
-              <span id="transistorCountBadge" class="text-[10px] font-bold px-2 py-0.5 bg-indigo-50 text-indigo-700 rounded-md border border-indigo-100">5 Transistors</span>
+              <p id="poleZeroFormulaSummary" class="text-[11px] text-slate-500 font-mono mt-0.5 truncate">
+                H(s) = Av0 / ((1 + s/ωp1)(1 + s/ωp2))
+              </p>
             </div>
-
-            <div class="overflow-x-auto custom-scrollbar">
-              <table class="w-full text-left text-[11px] border-collapse">
-                <thead>
-                  <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
-                    <th class="p-2">Device</th>
-                    <th class="p-2">Type</th>
-                    <th class="p-2">I<sub>D</sub> (μA)</th>
-                    <th class="p-2 text-indigo-700 font-bold">L (nm)</th>
-                    <th class="p-2 text-indigo-700 font-bold">W (nm)</th>
-                    <th class="p-2">W/L</th>
-                  </tr>
-                </thead>
-                <tbody id="resultsTableBody" class="divide-y divide-slate-100 text-slate-700 font-medium">
-                </tbody>
-              </table>
+            <div class="flex flex-wrap items-center gap-3 text-[11px] font-bold shrink-0">
+              <span id="hoverReadoutBadge" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 font-mono text-[10px] border border-slate-200">
+                Hover plot to inspect frequency
+              </span>
+              <span class="flex items-center gap-1.5 text-indigo-700">
+                <span class="w-3 h-0.5 bg-indigo-600 inline-block"></span> Analytical g<sub>m</sub>/I<sub>D</sub>
+              </span>
             </div>
           </div>
 
-          <!-- Circuit Schematic Diagram -->
-          <div class="xl:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 card-shadow flex flex-col items-center justify-center min-h-[380px]">
-            <h3 class="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 mb-3" id="schematicTitle">
-              5-Transistor Single-Stage OTA Schematic
-            </h3>
-            <div id="svgContainer" class="w-full flex justify-center items-center">
-              <!-- Rendered SVG -->
-            </div>
+          <div id="bodePlotContainer" class="w-full overflow-x-auto">
+            <!-- Rendered Dual-Panel Interactive SVG Bode Plot -->
           </div>
+        </section>
+
+        <!-- Card D: Device Sizing Matrix + Annotated SVG Schematic -->
+        <div class="matrix-schematic-grid">
+
+          <!-- Sizing Matrix Table & Bias Summary -->
+          <section class="bg-white rounded-2xl p-5 border border-slate-200 card-shadow flex flex-col justify-between space-y-4 min-w-0">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h2 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full bg-indigo-500 shrink-0"></span>
+                  <span>Device Sizing Matrix &amp; Headroom Margins</span>
+                </h2>
+                <span id="transistorCountBadge" class="text-[10px] font-bold px-2.5 py-0.5 bg-indigo-50 text-indigo-700 rounded-md border border-indigo-100 shrink-0">
+                  5 Transistors
+                </span>
+              </div>
+
+              <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-left text-[11px] border-collapse">
+                  <thead>
+                    <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-600 font-semibold uppercase tracking-wider">
+                      <th class="p-2.5 rounded-tl-lg">Device</th>
+                      <th class="p-2.5">Type</th>
+                      <th class="p-2.5">I<sub>D</sub> (μA)</th>
+                      <th class="p-2.5 text-indigo-700 font-bold">W / L (nm)</th>
+                      <th class="p-2.5">V<sub>DS</sub> / V<sub>DS,sat</sub></th>
+                      <th class="p-2.5 rounded-tr-lg">Region</th>
+                    </tr>
+                  </thead>
+                  <tbody id="resultsTableBody" class="divide-y divide-slate-100 text-slate-700 font-medium">
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Bias & Compensation Summary Cards -->
+            <div id="biasVoltageGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 border-t border-slate-100 text-xs">
+            </div>
+          </section>
+
+          <!-- Annotated SVG Schematic -->
+          <section class="bg-white rounded-2xl p-5 border border-slate-200 card-shadow flex flex-col items-center justify-between min-h-[390px] min-w-0">
+            <div class="w-full flex items-center justify-between border-b border-slate-100 pb-2.5 gap-2">
+              <h3 class="text-[10px] font-extrabold uppercase tracking-widest text-slate-500 truncate" id="schematicTitle">
+                5-Transistor Single-Stage OTA
+              </h3>
+              <span class="text-[10px] font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-200 shrink-0">
+                Red = Out of SAT
+              </span>
+            </div>
+            <div id="svgContainer" class="w-full flex justify-center items-center my-auto py-2">
+              <!-- Rendered Interactive SVG -->
+            </div>
+          </section>
 
         </div>
 
-      </div>
+      </main>
 
     </div>
 
     <!-- Footer -->
-<footer class="text-center text-xs text-slate-500 py-6 border-t border-slate-200 space-y-3">
-
-  <p class="font-medium text-slate-600">
-    CMOS Op-Amp Architecture, Sizing & Biasing Suite
-    <span class="mx-1">•</span>
-    All Dimensions Specified in Nanometers (nm)
-  </p>
-
-  <p>
-    For queries, suggestions, or collaboration, feel free to connect with me on LinkedIn.
-  </p>
-
-  <a
-    href="https://www.linkedin.com/in/leela-sudarshan-a31265257/"
-    target="_blank"
-    rel="noopener noreferrer"
-    class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-50 text-indigo-700 font-semibold hover:bg-indigo-100 transition"
-  >
-    <svg xmlns="http://www.w3.org/2000/svg"
-         width="16" height="16" viewBox="0 0 24 24"
-         fill="currentColor">
-      <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.35V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124zM3.56 20.452h3.558V9H3.56v11.452z"/>
-    </svg>
-    Connect on LinkedIn
-  </a>
-
-  <p class="text-[11px] text-slate-400 pt-2">
-    © 2026 Leela Sudarshan. All Rights Reserved.
-  </p>
-
-</footer>
+    <footer class="text-center text-xs text-slate-500 py-5 border-t border-slate-200 space-y-2">
+      <p class="font-medium text-slate-600">
+        CMOS Op-Amp Architecture, g<sub>m</sub>/I<sub>D</sub> Sizing &amp; Biasing Cockpit • All Dimensions Specified in Nanometers (nm)
+      </p>
+      <div>
+        <a
+          href="https://www.linkedin.com/in/leela-sudarshan-a31265257/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-2 px-4 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 font-semibold hover:bg-indigo-100 border border-indigo-200 transition"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.35V9h3.414v1.561h.049c.476-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 1 1 0-4.124 2.062 2.062 0 0 1 0 4.124zM3.56 20.452h3.558V9H3.56v11.452z"/>
+          </svg>
+          Connect with Leela Sudarshan on LinkedIn
+        </a>
+      </div>
+      <p class="text-[11px] text-slate-400">
+        © 2026 Leela Sudarshan. All Rights Reserved.
+      </p>
+    </footer>
 
   </div>
 
   <script>
+    // =========================================================================
+    // 1. PROCESS NODE PARAMETERS & TOPOLOGY CONFIGURATIONS
+    // =========================================================================
     const PROCESS_NODES = {
-      '180': { vdd: 1.8, lmin: 180, baseGain5T: 14.0, baseGain2Stage: 42.0, jSqN: 1.2, jSqP: 0.7, vtN: 0.45, vtP: 0.45 },
-      '90':  { vdd: 1.2, lmin: 90,  baseGain5T: 10.0, baseGain2Stage: 36.0, jSqN: 1.8, jSqP: 1.1, vtN: 0.38, vtP: 0.38 },
-      '45':  { vdd: 1.1, lmin: 45,  baseGain5T: 7.0,  baseGain2Stage: 30.0, jSqN: 2.5, jSqP: 1.5, vtN: 0.35, vtP: 0.35 }
+      '180': { vdd: 1.8, lmin: 180, baseGain5T: 14.5, baseGain2Stage: 43.0, jSqN: 1.2, jSqP: 0.7, vtN: 0.45, vtP: 0.45 },
+      '90':  { vdd: 1.2, lmin: 90,  baseGain5T: 10.5, baseGain2Stage: 36.5, jSqN: 1.8, jSqP: 1.1, vtN: 0.38, vtP: 0.38 },
+      '45':  { vdd: 1.1, lmin: 45,  baseGain5T: 7.5,  baseGain2Stage: 30.5, jSqN: 2.5, jSqP: 1.5, vtN: 0.35, vtP: 0.35 }
     };
 
     const TOPOLOGY_CONFIGS = {
       '5T': {
         name: '5-Transistor Single-Stage OTA',
         transistorCount: 5,
-        minGain: 15, maxGain: 28, defaultGain: 20,
+        minGain: 15,
+        maxGain: 28,
+        defaultGain: 20,
         cascodeStages: 1
       },
       'TwoStage': {
         name: 'Two-Stage Miller Op-Amp',
         transistorCount: 8,
-        minGain: 45, maxGain: 75, defaultGain: 60,
+        minGain: 45,
+        maxGain: 75,
+        defaultGain: 60,
         cascodeStages: 2
       }
     };
 
     let currentLengthMode = 'auto';
 
+    // =========================================================================
+    // 2. UI CONTROL HANDLERS
+    // =========================================================================
     function handleProcessChange() {
       const nodeKey = document.getElementById('processNode').value;
       const config = PROCESS_NODES[nodeKey];
       document.getElementById('vddDisplay').value = `${config.vdd} V`;
+
+      const vicmSlider = document.getElementById('vicmSlider');
+      vicmSlider.max = config.vdd;
+      vicmSlider.value = (config.vdd * 0.58).toFixed(2);
+
+      calculateSizing();
+    }
+
+    function resetBiasDefaults() {
+      const nodeKey = document.getElementById('processNode').value;
+      const vdd = PROCESS_NODES[nodeKey].vdd;
+      document.getElementById('vicmSlider').value = (vdd * 0.58).toFixed(2);
       calculateSizing();
     }
 
@@ -322,16 +509,14 @@
 
       const gainSlider = document.getElementById('targetGainSlider');
       const gainInput = document.getElementById('targetGain');
-      const gainRangeLabel = document.getElementById('gainRangeLabel');
-
       gainSlider.min = config.minGain;
       gainSlider.max = config.maxGain;
       gainSlider.value = config.defaultGain;
       gainInput.value = config.defaultGain;
 
-      gainRangeLabel.innerText = `Range: ${config.minGain}–${config.maxGain} dB`;
-      document.getElementById('topologyBadge').innerText = config.name;
+      document.getElementById('gainRangeLabel').innerText = `Range: ${config.minGain}–${config.maxGain} dB`;
       document.getElementById('transistorCountBadge').innerText = `${config.transistorCount} Transistors`;
+      document.getElementById('topologyHeaderBadge').innerText = config.name;
 
       calculateSizing();
     }
@@ -354,16 +539,16 @@
       const lBadge = document.getElementById('lModeStatusBadge');
 
       if (mode === 'auto') {
-        btnAuto.className = "px-2 py-0.5 text-[10px] font-bold rounded-md bg-white text-indigo-700 shadow-sm border border-slate-200";
-        btnManual.className = "px-2 py-0.5 text-[10px] font-semibold rounded-md text-slate-600 hover:text-slate-900";
+        btnAuto.className = "px-2 py-0.5 text-[10px] font-bold rounded-md bg-white text-indigo-700 shadow-sm border border-slate-200 transition";
+        btnManual.className = "px-2 py-0.5 text-[10px] font-semibold rounded-md text-slate-600 hover:text-slate-900 transition";
         lInput.readOnly = true;
-        lInput.className = "w-full bg-slate-100 border border-slate-200 text-indigo-700 text-xs rounded-xl p-2 font-bold cursor-not-allowed";
+        lInput.className = "w-full bg-slate-100 border border-slate-200 text-indigo-700 text-xs rounded-xl p-2 font-mono font-bold cursor-not-allowed";
         lBadge.innerText = "Gain Driven";
       } else {
-        btnManual.className = "px-2 py-0.5 text-[10px] font-bold rounded-md bg-white text-indigo-700 shadow-sm border border-slate-200";
-        btnAuto.className = "px-2 py-0.5 text-[10px] font-semibold rounded-md text-slate-600 hover:text-slate-900";
+        btnManual.className = "px-2 py-0.5 text-[10px] font-bold rounded-md bg-white text-indigo-700 shadow-sm border border-slate-200 transition";
+        btnAuto.className = "px-2 py-0.5 text-[10px] font-semibold rounded-md text-slate-600 hover:text-slate-900 transition";
         lInput.readOnly = false;
-        lInput.className = "w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl focus:ring-2 focus:ring-indigo-500 p-2 font-bold";
+        lInput.className = "w-full bg-slate-50 border border-slate-300 text-slate-900 text-xs rounded-xl focus:ring-2 focus:ring-indigo-500 p-2 font-mono font-bold";
         lBadge.innerText = "Custom L";
       }
       calculateSizing();
@@ -382,6 +567,7 @@
 
     function syncGMIDFromInput() {
       let val = parseFloat(document.getElementById('gmid').value) || 12;
+      val = Math.max(4, Math.min(22, val));
       document.getElementById('gmidSlider').value = val;
       updateGMIDBadge(val);
       calculateSizing();
@@ -391,16 +577,19 @@
       const badge = document.getElementById('gmidRegionBadge');
       if (val < 9) {
         badge.innerText = 'Strong Inv';
-        badge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200';
+        badge.className = 'text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700';
       } else if (val <= 15) {
-        badge.innerText = 'Moderate Inv';
-        badge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.innerText = 'Moderate';
+        badge.className = 'text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700';
       } else {
         badge.innerText = 'Weak Inv';
-        badge.className = 'text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200';
+        badge.className = 'text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-50 text-amber-700';
       }
     }
 
+    // =========================================================================
+    // 3. CORE gm/ID SYNTHESIS, EXACT SMALL-SIGNAL BODE & SATURATION ENGINE
+    // =========================================================================
     function calculateSizing() {
       const nodeKey = document.getElementById('processNode').value;
       const proc = PROCESS_NODES[nodeKey];
@@ -408,19 +597,23 @@
       const topo = TOPOLOGY_CONFIGS[topoKey];
 
       const targetGain_dB = parseFloat(document.getElementById('targetGain').value) || topo.defaultGain;
-      const gbwMHz = parseFloat(document.getElementById('gbw').value) || 100;
-      const cloadpF = parseFloat(document.getElementById('cload').value) || 1.0;
-      const slewRate = parseFloat(document.getElementById('slewRate').value) || 50;
-      const gmidVal = parseFloat(document.getElementById('gmid').value) || 12;
+      const gbwMHz = Math.max(0.1, parseFloat(document.getElementById('gbw').value) || 100);
+      const cloadpF = Math.max(0.01, parseFloat(document.getElementById('cload').value) || 1.0);
+      const slewRate = Math.max(0.1, parseFloat(document.getElementById('slewRate').value) || 50);
+      const gmidVal = Math.max(4, Math.min(22, parseFloat(document.getElementById('gmid').value) || 12));
+
+      const vicm = parseFloat(document.getElementById('vicmSlider').value);
+      const voutDc = proc.vdd / 2.0; // Quiescent mid-rail output level (VDD/2)
+      document.getElementById('vicmValLabel').innerText = `${vicm.toFixed(2)} V`;
 
       const GBW = gbwMHz * 1e6;
       const CL = cloadpF * 1e-12;
       const SR = slewRate * 1e6;
 
-      let baseGain_dB = (topoKey === '5T') ? proc.baseGain5T : proc.baseGain2Stage;
-
+      // 1. Channel Length & Open-Loop DC Gain
+      const baseGain_dB = (topoKey === '5T') ? proc.baseGain5T : proc.baseGain2Stage;
       const exponent = (targetGain_dB - baseGain_dB) / (20.0 * topo.cascodeStages);
-      let L_req = proc.lmin * Math.pow(10, exponent);
+      const L_req = proc.lmin * Math.pow(10, exponent);
       const L_req_clamped = Math.max(proc.lmin, Math.min(30 * proc.lmin, Math.round(L_req / 5) * 5));
 
       let L_used = proc.lmin;
@@ -432,11 +625,12 @@
       }
 
       const lRatio = L_used / proc.lmin;
-      let achievedGain_dB = baseGain_dB + (20.0 * topo.cascodeStages * Math.log10(lRatio));
+      const achievedGain_dB = baseGain_dB + (20.0 * topo.cascodeStages * Math.log10(lRatio));
+      const Av0_lin = Math.pow(10, achievedGain_dB / 20.0);
 
+      // 2. Transconductance & Slew-Rate Current Sizing
       let Cc_pF = 0;
       let gm1 = 2 * Math.PI * GBW * CL;
-
       if (topoKey === 'TwoStage') {
         Cc_pF = 0.3 * cloadpF;
         gm1 = 2 * Math.PI * GBW * (Cc_pF * 1e-12);
@@ -447,7 +641,6 @@
 
       let Id1 = gm1 / gmidVal;
       let Iss1 = 2 * Id1;
-
       if (Iss1 < Iss_SR) {
         Iss1 = Iss_SR;
         Id1 = Iss1 / 2;
@@ -458,201 +651,487 @@
       const jSqN = proc.jSqN / invFactor;
       const jSqP = proc.jSqP / invFactor;
 
-      let totalCurrent_uA = 0;
-      let tableRowsHTML = '';
       const Id1_uA = Id1 * 1e6;
       const Iss1_uA = Iss1 * 1e6;
+      const vdsat = 2.0 / gmidVal; // Exact gm/ID overdrive proxy: Vdsat = 2 / (gm/ID)
+      const vgsN = proc.vtN + vdsat;
+      const vgsP = proc.vtP + vdsat;
+
+      const vTail = vicm - vgsN;           // Source of M1/M2, Drain of M5
+      const vMirrorGate = proc.vdd - vgsP; // Drain of M1/M3, Gate of M3/M4
+
+      let devices = [];
+      let totalCurrent_uA = 0;
+      let fp1 = 0, fp2 = 0, fz = Infinity, Rz = 0, gm6 = 0;
 
       if (topoKey === '5T') {
         totalCurrent_uA = Iss1_uA;
-        const aspect1 = Id1_uA / jSqN;
-        const aspect3 = Id1_uA / jSqP;
-        const aspect5 = Iss1_uA / jSqN;
+        const w1 = (Id1_uA / jSqN) * L_used;
+        const w3 = (Id1_uA / jSqP) * L_used;
+        const w5 = (Iss1_uA / jSqN) * L_used;
 
-        tableRowsHTML = `
-          ${renderRow('M1, M2', 'NMOS', Id1_uA, L_used, aspect1 * L_used, aspect1)}
-          ${renderRow('M3, M4', 'PMOS', Id1_uA, L_used, aspect3 * L_used, aspect3)}
-          ${renderRow('M5', 'NMOS', Iss1_uA, L_used, aspect5 * L_used, aspect5)}
-        `;
-      } else if (topoKey === 'TwoStage') {
-        const gm6_req = 2.2 * gm1 * (CL / (Cc_pF * 1e-12));
-        const Id2_uA = (gm6_req / gmidVal) * 1e6;
-        totalCurrent_uA = Iss1_uA + Id2_uA + 10;
+        const Rout1 = Av0_lin / gm1;
+        fp1 = 1.0 / (2 * Math.PI * Rout1 * CL);
+        const gm3 = gm1;
+        const Cgs34 = 2 * (2 / 3) * 1.5e-15 * (w3 / 1000) * (L_used / 1000) + 2e-15;
+        fp2 = gm3 / (2 * Math.PI * Cgs34);
 
-        const aspect1 = Id1_uA / jSqN;
-        const aspect3 = Id1_uA / jSqP;
-        const aspect5 = Iss1_uA / jSqN;
-        const aspect6 = Id2_uA / jSqP;
-        const aspect7 = Id2_uA / jSqN;
-        const aspect8 = 10 / jSqN;
+        devices = [
+          evalDevice('M1', 'NMOS', Id1_uA, w1, L_used, vgsN, vMirrorGate - vTail, vdsat,
+            'Increase V<sub>icm</sub> slightly or reduce M3 W/L to raise M1 drain potential.'),
+          evalDevice('M2', 'NMOS', Id1_uA, w1, L_used, vgsN, voutDc - vTail, vdsat,
+            'Lower V<sub>icm</sub> so M2 maintains V<sub>DS</sub> &gt; V<sub>DS,sat</sub> at mid-rail V<sub>out,DC</sub>.'),
+          evalDevice('M3', 'PMOS', Id1_uA, w3, L_used, vgsP, vgsP, vdsat,
+            'Diode-connected load; reduce g<sub>m</sub>/I<sub>D</sub> if |V<sub>GS</sub>| approaches V<sub>DD</sub>.'),
+          evalDevice('M4', 'PMOS', Id1_uA, w3, L_used, vgsP, proc.vdd - voutDc, vdsat,
+            'Reduce g<sub>m</sub>/I<sub>D</sub> (lowers V<sub>SD,sat</sub>) or widen M4 so V<sub>DD</sub>/2 headroom suffices.'),
+          evalDevice('M5', 'NMOS', Iss1_uA, w5, L_used, vgsN, vTail, vdsat,
+            'Raise V<sub>icm</sub> above V<sub>GS1</sub> + V<sub>DS,sat5</sub> or increase M5 W/L.')
+        ];
+      } else {
+        const Cc = Cc_pF * 1e-12;
+        gm6 = 2.2 * gm1 * (CL / Cc);
+        const Id2_uA = (gm6 / gmidVal) * 1e6;
+        totalCurrent_uA = Iss1_uA + Id2_uA + 10.0;
 
-        tableRowsHTML = `
-          ${renderRow('M1, M2', 'NMOS', Id1_uA, L_used, aspect1 * L_used, aspect1)}
-          ${renderRow('M3, M4', 'PMOS', Id1_uA, L_used, aspect3 * L_used, aspect3)}
-          ${renderRow('M5', 'NMOS', Iss1_uA, L_used, aspect5 * L_used, aspect5)}
-          ${renderRow('M6', 'PMOS', Id2_uA, L_used, aspect6 * L_used, aspect6)}
-          ${renderRow('M7', 'NMOS', Id2_uA, L_used, aspect7 * L_used, aspect7)}
-          ${renderRow('M8', 'NMOS', 10.0, L_used, aspect8 * L_used, aspect8)}
-        `;
+        const w1 = (Id1_uA / jSqN) * L_used;
+        const w3 = (Id1_uA / jSqP) * L_used;
+        const w5 = (Iss1_uA / jSqN) * L_used;
+        const w6 = (Id2_uA / jSqP) * L_used;
+        const w7 = (Id2_uA / jSqN) * L_used;
+        const w8 = (10.0 / jSqN) * L_used;
+
+        Rz = Math.round(1.0 / (gm1 * 2.2));
+        const Av1 = Math.sqrt(Av0_lin);
+        const Av2 = Math.sqrt(Av0_lin);
+        const Rout1 = Av1 / gm1;
+
+        fp1 = 1.0 / (2 * Math.PI * Rout1 * (Av2 * Cc));
+        fp2 = gm6 / (2 * Math.PI * CL);
+        const zDenom = Cc * (1.0 / gm6 - Rz);
+        fz = Math.abs(zDenom) > 1e-24 ? (1.0 / (2 * Math.PI * zDenom)) : Infinity;
+
+        const vStage1Out = proc.vdd - vgsP;
+
+        devices = [
+          evalDevice('M1', 'NMOS', Id1_uA, w1, L_used, vgsN, vMirrorGate - vTail, vdsat,
+            'Increase V<sub>icm</sub> or reduce M3 W/L to give M1 drain headroom.'),
+          evalDevice('M2', 'NMOS', Id1_uA, w1, L_used, vgsN, vStage1Out - vTail, vdsat,
+            'Lower V<sub>icm</sub> or widen M6 so M2 drain stays above V<sub>tail</sub> + V<sub>DS,sat</sub>.'),
+          evalDevice('M3', 'PMOS', Id1_uA, w3, L_used, vgsP, vgsP, vdsat,
+            'Diode-connected active load; reduce g<sub>m</sub>/I<sub>D</sub> if |V<sub>GS</sub>| approaches V<sub>DD</sub>.'),
+          evalDevice('M4', 'PMOS', Id1_uA, w3, L_used, vgsP, proc.vdd - vStage1Out, vdsat,
+            'Widen M6 (increase M6 W/L) so M6 needs less |V<sub>GS6</sub>|, giving M4 more V<sub>SD</sub>.'),
+          evalDevice('M5', 'NMOS', Iss1_uA, w5, L_used, vgsN, vTail, vdsat,
+            'Raise V<sub>icm</sub> above V<sub>GS1</sub> + V<sub>DS,sat5</sub> or increase M5 W/L.'),
+          evalDevice('M6', 'PMOS', Id2_uA, w6, L_used, vgsP, proc.vdd - voutDc, vdsat,
+            'Reduce g<sub>m</sub>/I<sub>D</sub> (lowers V<sub>SD,sat6</sub>) or widen M6 for mid-rail output swing.'),
+          evalDevice('M7', 'NMOS', Id2_uA, w7, L_used, vgsN, voutDc, vdsat,
+            'Reduce g<sub>m</sub>/I<sub>D</sub> (lowers V<sub>DS,sat7</sub>) or widen M7 for mid-rail output swing.'),
+          evalDevice('M8', 'NMOS', 10.0, w8, L_used, vgsN, vgsN, vdsat,
+            'Diode-connected bias reference; reduce g<sub>m</sub>/I<sub>D</sub> if V<sub>GS</sub> approaches V<sub>DD</sub>.')
+        ];
       }
 
-      document.getElementById('resTargetGain').innerText = `${targetGain_dB.toFixed(1)} dB`;
-      document.getElementById('resAchievedGain').innerText = `${achievedGain_dB.toFixed(1)} dB`;
-      document.getElementById('resReqL').innerText = `${Math.round(L_used)} nm`;
-      document.getElementById('resPower').innerText = `${(totalCurrent_uA * proc.vdd).toFixed(1)} μW`;
-      document.getElementById('resultsTableBody').innerHTML = tableRowsHTML;
+      const acSummary = computeExactAcMetrics(Av0_lin, fp1, fp2, fz);
 
-      updateBiasVoltagesAndSVG(topoKey, proc, gmidVal, Cc_pF, gm1);
+      renderResults({
+        proc, topoKey, topo, achievedGain_dB, targetGain_dB, Av0_lin,
+        fp1, fp2, fz, acSummary, L_used, totalCurrent_uA,
+        devices, Cc_pF, Rz, vicm, voutDc, vgsN
+      });
     }
 
-    function renderRow(device, type, Id_uA, L_nm, W_nm, aspect) {
-      const badgeClass = type === 'NMOS' ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-purple-50 text-purple-700 border-purple-200';
-      return `
-        <tr class="hover:bg-slate-50">
-          <td class="p-2 font-bold text-slate-900">${device}</td>
-          <td class="p-2"><span class="px-1.5 py-0.5 rounded text-[9px] font-bold border ${badgeClass}">${type}</span></td>
-          <td class="p-2 text-slate-900 font-semibold">${Id_uA.toFixed(1)}</td>
-          <td class="p-2 font-bold text-indigo-700">${Math.round(L_nm)} nm</td>
-          <td class="p-2 font-extrabold text-indigo-600">${Math.round(W_nm).toLocaleString()} nm</td>
-          <td class="p-2 font-mono text-slate-800 font-bold">${aspect.toFixed(1)}</td>
-        </tr>
-      `;
+    function evalDevice(id, type, idUa, wNm, lNm, vgs, vds, vdsat, fixHint) {
+      let region = 'SAT';
+      let reason = '';
+      if (vgs <= 0.05 || vds <= 0.01) {
+        region = 'CUTOFF';
+        reason = `${id} entered CUTOFF (V<sub>GS</sub> or V<sub>DS</sub> collapsed ≤ 0 V): ${fixHint}`;
+      } else if (vds < vdsat) {
+        region = 'TRIODE';
+        reason = `${id} left saturation (V<sub>DS</sub> = ${vds.toFixed(2)} V &lt; V<sub>DS,sat</sub> = ${vdsat.toFixed(2)} V): ${fixHint}`;
+      }
+      return { id, type, idUa, wNm, lNm, aspect: wNm / lNm, vds, vdsat, region, reason };
     }
 
-    function updateBiasVoltagesAndSVG(topoKey, proc, gmidVal, Cc_pF, gm1) {
-      const vov = 2.0 / gmidVal;
-      const vtN = proc.vtN;
-      const vdd = proc.vdd;
+    function evalTransferFn(f, Av0_lin, fp1, fp2, fz) {
+      const w1 = f / fp1;
+      const w2 = f / fp2;
+      let mag = Av0_lin / (Math.sqrt(1 + w1 * w1) * Math.sqrt(1 + w2 * w2));
+      let phase = -Math.atan(w1) * (180 / Math.PI) - Math.atan(w2) * (180 / Math.PI);
+      if (isFinite(fz)) {
+        const wz = f / Math.abs(fz);
+        mag *= Math.sqrt(1 + wz * wz);
+        phase += (fz > 0 ? 1 : -1) * Math.atan(wz) * (180 / Math.PI);
+      }
+      return { magDb: 20 * Math.log10(Math.max(mag, 1e-8)), phaseDeg: phase };
+    }
 
+    function computeExactAcMetrics(Av0_lin, fp1, fp2, fz) {
+      let ugbwHz = fp1 * Av0_lin;
+      let pmDeg = 90;
+      for (let exp = 2; exp <= 10.5; exp += 0.005) {
+        const f = Math.pow(10, exp);
+        const { magDb, phaseDeg } = evalTransferFn(f, Av0_lin, fp1, fp2, fz);
+        if (magDb <= 0) {
+          ugbwHz = f;
+          pmDeg = 180 + phaseDeg;
+          break;
+        }
+      }
+      return { ugbwHz, pmDeg };
+    }
+
+    function formatFreq(hz) {
+      if (!isFinite(hz)) return '∞ (Nulled)';
+      const absHz = Math.abs(hz);
+      const sign = hz < 0 ? '-' : '';
+      if (absHz >= 1e9) return `${sign}${(absHz / 1e9).toFixed(2)} GHz`;
+      if (absHz >= 1e6) return `${sign}${(absHz / 1e6).toFixed(2)} MHz`;
+      if (absHz >= 1e3) return `${sign}${(absHz / 1e3).toFixed(1)} kHz`;
+      return `${sign}${absHz.toFixed(0)} Hz`;
+    }
+
+    // =========================================================================
+    // 4. RENDER METRICS, DIAGNOSTICS, BODE CHARTS & INTERACTIVE SCHEMATIC
+    // =========================================================================
+    function renderResults(st) {
+      document.getElementById('resAchievedGain').innerText = `${st.achievedGain_dB.toFixed(1)} dB`;
+      document.getElementById('resFp1').innerText = formatFreq(st.fp1);
+      document.getElementById('resFp2').innerText = formatFreq(st.fp2);
+      document.getElementById('resUgbw').innerText = formatFreq(st.acSummary.ugbwHz);
+
+      const pmEl = document.getElementById('resPm');
+      pmEl.innerText = `${st.acSummary.pmDeg.toFixed(1)}°`;
+      pmEl.className = st.acSummary.pmDeg >= 55
+        ? 'block text-sm font-mono font-extrabold text-emerald-600 mt-1'
+        : 'block text-sm font-mono font-extrabold text-rose-600 mt-1';
+
+      document.getElementById('resPower').innerText = `${(st.totalCurrent_uA * st.proc.vdd).toFixed(1)} μW`;
+
+      document.getElementById('poleZeroFormulaSummary').innerText = st.topoKey === '5T'
+        ? `H(s) = ${st.achievedGain_dB.toFixed(1)} dB / ((1 + s/2π·${formatFreq(st.fp1)})(1 + s/2π·${formatFreq(st.fp2)}))`
+        : `H(s) = ${st.achievedGain_dB.toFixed(1)} dB · (1 − s/2π·${formatFreq(st.fz)}) / ((1 + s/2π·${formatFreq(st.fp1)})(1 + s/2π·${formatFreq(st.fp2)}))`;
+
+      // Per-Transistor Saturation Pills & Root-Cause Diagnostics
+      const pillsContainer = document.getElementById('satPillsContainer');
+      const alertBox = document.getElementById('satDiagnosticAlert');
+      const overallSummary = document.getElementById('overallSatSummary');
+      const badDevices = st.devices.filter(d => d.region !== 'SAT');
+      const badIds = new Set(badDevices.map(d => d.id));
+
+      pillsContainer.innerHTML = st.devices.map(d => {
+        let cls = 'bg-emerald-50 text-emerald-800 border-emerald-200';
+        let dot = 'bg-emerald-500';
+        if (d.region === 'TRIODE') {
+          cls = 'bg-rose-100 text-rose-900 border-rose-400 animate-pulse';
+          dot = 'bg-rose-600';
+        } else if (d.region === 'CUTOFF') {
+          cls = 'bg-amber-100 text-amber-900 border-amber-400 animate-pulse';
+          dot = 'bg-amber-600';
+        }
+        return `
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-bold ${cls}">
+            <span class="w-2 h-2 rounded-full ${dot}"></span>
+            ${d.id}: ${d.region}
+            <span class="font-mono font-normal text-[10px] opacity-80">(${d.vds.toFixed(2)}V/${d.vdsat.toFixed(2)}V)</span>
+          </span>
+        `;
+      }).join('');
+
+      if (badDevices.length === 0) {
+        overallSummary.innerText = `All ${st.devices.length} Devices in SAT`;
+        overallSummary.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+        alertBox.classList.add('hidden');
+      } else {
+        overallSummary.innerText = `${badDevices.length} Device(s) Out of SAT`;
+        overallSummary.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-300';
+        alertBox.classList.remove('hidden');
+        alertBox.innerHTML = badDevices.map(d => `<p class="leading-relaxed">• ${d.reason}</p>`).join('');
+      }
+
+      // Sizing Matrix Table
+      document.getElementById('resultsTableBody').innerHTML = st.devices.map(d => {
+        const typeCls = d.type === 'NMOS'
+          ? 'bg-blue-50 text-blue-700 border-blue-200'
+          : 'bg-purple-50 text-purple-700 border-purple-200';
+        let regCls = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+        if (d.region === 'TRIODE') regCls = 'bg-rose-100 text-rose-800 border-rose-300';
+        if (d.region === 'CUTOFF') regCls = 'bg-amber-100 text-amber-800 border-amber-300';
+
+        const rowHighlight = d.region === 'SAT' ? 'hover:bg-slate-50' : 'bg-rose-50/70';
+        return `
+          <tr class="${rowHighlight} transition-colors">
+            <td class="p-2.5 font-bold text-slate-900">${d.id}</td>
+            <td class="p-2.5"><span class="px-1.5 py-0.5 rounded text-[9px] font-bold border ${typeCls}">${d.type}</span></td>
+            <td class="p-2.5 font-mono font-semibold">${d.idUa.toFixed(1)}</td>
+            <td class="p-2.5 font-mono font-bold text-indigo-700">${Math.round(d.wNm).toLocaleString()} / ${Math.round(d.lNm)}</td>
+            <td class="p-2.5 font-mono text-[10px]">${d.vds.toFixed(2)}V / ${d.vdsat.toFixed(2)}V</td>
+            <td class="p-2.5"><span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold border ${regCls}">${d.region}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      // Bias Summary Cards
       const biasGrid = document.getElementById('biasVoltageGrid');
-      const title = document.getElementById('schematicTitle');
-      const svgContainer = document.getElementById('svgContainer');
-
-      if (topoKey === '5T') {
-        const vb = (vtN + vov).toFixed(2);
-        const vicm = (vtN + 2 * vov + 0.1).toFixed(2);
+      if (st.topoKey === '5T') {
         biasGrid.innerHTML = `
-          ${renderBiasCard('V<sub>icm</sub> (Input Common)', `${vicm} V`, 'Common Mode Input')}
-          ${renderBiasCard('V<sub>b</sub> (Tail Bias M5)', `${vb} V`, 'Sets Tail Current')}
-          ${renderBiasCard('V<sub>DD</sub> Supply', `${vdd} V`, 'Main Power Rail')}
-          ${renderBiasCard('V<sub>out,DC</sub> Level', `${(vdd/2).toFixed(2)} V`, 'Mid-Rail Output')}
+          ${renderBiasCard('V<sub>icm</sub> Input', `${st.vicm.toFixed(2)} V`)}
+          ${renderBiasCard('V<sub>b</sub> Tail Gate', `${st.vgsN.toFixed(2)} V`)}
+          ${renderBiasCard('V<sub>out,DC</sub> (V<sub>DD</sub>/2)', `${st.voutDc.toFixed(2)} V`)}
+          ${renderBiasCard('Channel L', `${Math.round(st.L_used)} nm`)}
         `;
-        title.innerText = "5-Transistor Single-Stage OTA Schematic";
-        svgContainer.innerHTML = draw5TTextbookSVG();
-      } else if (topoKey === 'TwoStage') {
-        const Rz = Math.round(1.0 / (gm1 * 2.2));
-        const vtail = (vtN + vov).toFixed(2);
+        document.getElementById('schematicTitle').innerText = '5-Transistor Single-Stage OTA';
+        document.getElementById('svgContainer').innerHTML = draw5TTextbookSVG(badIds);
+      } else {
         biasGrid.innerHTML = `
-          ${renderBiasCard('Miller Cap (C<sub>c</sub>)', `${Cc_pF.toFixed(2)} pF`, 'Phase Margin Comp.')}
-          ${renderBiasCard('Null Resistor (R<sub>z</sub>)', `${Rz} Ω`, 'Zero-Nulling Resistor')}
-          ${renderBiasCard('V<sub>tail</sub> (Gate M5/M7/M8)', `${vtail} V`, 'NMOS Mirror Bias')}
-          ${renderBiasCard('I<sub>ref</sub> Bias Current', `10.0 μA`, 'Reference Current')}
+          ${renderBiasCard('Miller C<sub>c</sub>', `${st.Cc_pF.toFixed(2)} pF`)}
+          ${renderBiasCard('Nulling R<sub>z</sub>', `${st.Rz} Ω`)}
+          ${renderBiasCard('V<sub>out,DC</sub> (V<sub>DD</sub>/2)', `${st.voutDc.toFixed(2)} V`)}
+          ${renderBiasCard('V<sub>tail</sub> Gate', `${st.vgsN.toFixed(2)} V`)}
         `;
-        title.innerText = "Two-Stage Miller Op-Amp Schematic";
-        svgContainer.innerHTML = drawTwoStageTextbookSVG();
+        document.getElementById('schematicTitle').innerText = 'Two-Stage Miller Op-Amp';
+        document.getElementById('svgContainer').innerHTML = drawTwoStageTextbookSVG(badIds);
       }
+
+      renderBodeSvg(st);
     }
 
-    function renderBiasCard(title, val, desc) {
+    function renderBiasCard(title, val) {
       return `
         <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-200">
-          <span class="block text-[10px] font-medium text-slate-500 uppercase">${title}</span>
-          <span class="block text-xs font-extrabold text-indigo-700 mt-0.5">${val}</span>
-          <span class="block text-[9px] text-slate-400 mt-0.5">${desc}</span>
+          <span class="block text-[9px] font-semibold text-slate-500 uppercase">${title}</span>
+          <span class="block text-xs font-mono font-extrabold text-indigo-700 mt-0.5">${val}</span>
         </div>
       `;
     }
 
-    function drawNMOS(x, y, label) {
+    function renderBodeSvg(st) {
+      const W = 780, H = 290;
+      const padL = 54, padR = 22, padT = 18, padB = 26;
+      const midGap = 24;
+      const plotW = W - padL - padR;
+      const magH = (H - padT - padB - midGap) / 2;
+      const phH = magH;
+      const phTop = padT + magH + midGap;
+
+      const fMinExp = 1, fMaxExp = 10;
+      const xOfFreq = f => {
+        const exp = Math.max(fMinExp, Math.min(fMaxExp, Math.log10(f)));
+        return padL + ((exp - fMinExp) / (fMaxExp - fMinExp)) * plotW;
+      };
+
+      const magMin = -20, magMax = 80;
+      const yOfMag = db => {
+        const c = Math.max(magMin, Math.min(magMax, db));
+        return padT + magH - ((c - magMin) / (magMax - magMin)) * magH;
+      };
+
+      const phMin = -180, phMax = 0;
+      const yOfPh = deg => {
+        const c = Math.max(phMin, Math.min(phMax, deg));
+        return phTop + phH - ((c - phMin) / (phMax - phMin)) * phH;
+      };
+
+      let magPts = [], phPts = [];
+      for (let exp = fMinExp; exp <= fMaxExp; exp += 0.08) {
+        const f = Math.pow(10, exp);
+        const { magDb, phaseDeg } = evalTransferFn(f, st.Av0_lin, st.fp1, st.fp2, st.fz);
+        magPts.push(`${xOfFreq(f).toFixed(1)},${yOfMag(magDb).toFixed(1)}`);
+        phPts.push(`${xOfFreq(f).toFixed(1)},${yOfPh(phaseDeg).toFixed(1)}`);
+      }
+
+      let gridSvg = '';
+      for (let exp = fMinExp; exp <= fMaxExp; exp++) {
+        const x = xOfFreq(Math.pow(10, exp));
+        gridSvg += `<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT + magH}" stroke="#e2e8f0" stroke-width="1"/>`;
+        gridSvg += `<line x1="${x}" y1="${phTop}" x2="${x}" y2="${phTop + phH}" stroke="#e2e8f0" stroke-width="1"/>`;
+        const lbl = exp >= 9 ? `${Math.pow(10, exp - 9)}G` : exp >= 6 ? `${Math.pow(10, exp - 6)}M` : exp >= 3 ? `${Math.pow(10, exp - 3)}k` : `${Math.pow(10, exp)}`;
+        gridSvg += `<text x="${x}" y="${H - 6}" font-size="9" fill="#64748b" text-anchor="middle">${lbl}Hz</text>`;
+      }
+
+      const db3Y = yOfMag(st.achievedGain_dB - 3);
+      gridSvg += `<line x1="${padL}" y1="${db3Y}" x2="${W - padR}" y2="${db3Y}" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="2,2"/>`;
+
+      [-20, 0, 20, 40, 60, 80].forEach(db => {
+        const y = yOfMag(db);
+        const isZero = db === 0;
+        gridSvg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${isZero ? '#94a3b8' : '#e2e8f0'}" stroke-width="${isZero ? '1.3' : '1'}"/>`;
+        gridSvg += `<text x="${padL - 6}" y="${y + 3}" font-size="9" fill="#64748b" text-anchor="end">${db}dB</text>`;
+      });
+
+      [0, -45, -90, -135, -180].forEach(deg => {
+        const y = yOfPh(deg);
+        gridSvg += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e2e8f0" stroke-width="1"/>`;
+        gridSvg += `<text x="${padL - 6}" y="${y + 3}" font-size="9" fill="#64748b" text-anchor="end">${deg}°</text>`;
+      });
+
+      const ugbwX = xOfFreq(st.acSummary.ugbwHz);
+      const ugbwMarker = `
+        <line x1="${ugbwX}" y1="${padT}" x2="${ugbwX}" y2="${phTop + phH}" stroke="#10b981" stroke-width="1.3" stroke-dasharray="3,3"/>
+        <circle cx="${ugbwX}" cy="${yOfMag(0)}" r="3.5" fill="#10b981"/>
+        <text x="${Math.min(ugbwX + 6, W - 95)}" y="${padT + 12}" font-size="9" font-weight="bold" fill="#059669">UGBW: ${formatFreq(st.acSummary.ugbwHz)}</text>
+      `;
+
+      document.getElementById('bodePlotContainer').innerHTML = `
+        <svg id="bodeSvgElement" viewBox="0 0 ${W} ${H}" class="w-full h-auto min-w-[520px] cursor-crosshair">
+          <rect x="${padL}" y="${padT}" width="${plotW}" height="${magH}" fill="#f8fafc" stroke="#cbd5e1"/>
+          <rect x="${padL}" y="${phTop}" width="${plotW}" height="${phH}" fill="#f8fafc" stroke="#cbd5e1"/>
+          ${gridSvg}
+          ${ugbwMarker}
+          <polyline fill="none" stroke="#4f46e5" stroke-width="2.5" points="${magPts.join(' ')}" />
+          <polyline fill="none" stroke="#4f46e5" stroke-width="2.5" points="${phPts.join(' ')}" />
+          <g id="bodeHoverGroup" class="hidden">
+            <line id="hoverVLine" x1="0" y1="${padT}" x2="0" y2="${phTop + phH}" stroke="#6366f1" stroke-width="1" stroke-dasharray="2,2"/>
+            <circle id="hoverMagDot" cx="0" cy="0" r="4" fill="#4f46e5" stroke="#ffffff" stroke-width="1.5"/>
+            <circle id="hoverPhDot" cx="0" cy="0" r="4" fill="#4f46e5" stroke="#ffffff" stroke-width="1.5"/>
+          </g>
+        </svg>
+      `;
+
+      const svgEl = document.getElementById('bodeSvgElement');
+      svgEl.addEventListener('mousemove', function(evt) {
+        const rect = svgEl.getBoundingClientRect();
+        const scaleX = W / rect.width;
+        const mouseX = (evt.clientX - rect.left) * scaleX;
+        if (mouseX < padL || mouseX > W - padR) {
+          document.getElementById('bodeHoverGroup').classList.add('hidden');
+          return;
+        }
+        const exp = fMinExp + ((mouseX - padL) / plotW) * (fMaxExp - fMinExp);
+        const freq = Math.pow(10, exp);
+        const { magDb, phaseDeg } = evalTransferFn(freq, st.Av0_lin, st.fp1, st.fp2, st.fz);
+
+        const hoverGroup = document.getElementById('bodeHoverGroup');
+        hoverGroup.classList.remove('hidden');
+
+        const vLine = document.getElementById('hoverVLine');
+        vLine.setAttribute('x1', mouseX);
+        vLine.setAttribute('x2', mouseX);
+
+        const magDot = document.getElementById('hoverMagDot');
+        magDot.setAttribute('cx', mouseX);
+        magDot.setAttribute('cy', yOfMag(magDb));
+
+        const phDot = document.getElementById('hoverPhDot');
+        phDot.setAttribute('cx', mouseX);
+        phDot.setAttribute('cy', yOfPh(phaseDeg));
+
+        document.getElementById('hoverReadoutBadge').innerText =
+          `f = ${formatFreq(freq)}  |  Gain = ${magDb.toFixed(1)} dB  |  Phase = ${phaseDeg.toFixed(1)}°`;
+      });
+
+      svgEl.addEventListener('mouseleave', function() {
+        document.getElementById('bodeHoverGroup').classList.add('hidden');
+        document.getElementById('hoverReadoutBadge').innerText = 'Hover plot to inspect frequency';
+      });
+    }
+
+    // =========================================================================
+    // 5. INTERACTIVE SVG SCHEMATICS WITH RED OUT-OF-SATURATION HIGHLIGHTING
+    // =========================================================================
+    function drawNMOS(x, y, label, isFault) {
+      const stroke = isFault ? '#e11d48' : '#0f172a';
+      const fill = isFault ? '#e11d48' : '#1e40af';
+      const ring = isFault
+        ? `<circle cx="4" cy="15" r="18" fill="#ffe4e6" fill-opacity="0.75" stroke="#e11d48" stroke-width="1.6" stroke-dasharray="3,2"/>`
+        : '';
       return `
         <g transform="translate(${x},${y})">
-          <line x1="0" y1="0" x2="0" y2="30" stroke="#0f172a" stroke-width="1.8"/>
-          <line x1="5" y1="5" x2="5" y2="25" stroke="#0f172a" stroke-width="1.8"/>
-          <line x1="5" y1="15" x2="-12" y2="15" stroke="#0f172a" stroke-width="1.8"/>
-          <line x1="0" y1="5" x2="15" y2="5" stroke="#0f172a" stroke-width="1.8"/>
-          <line x1="0" y1="25" x2="15" y2="25" stroke="#0f172a" stroke-width="1.8"/>
-          <text x="20" y="20" font-weight="bold" font-size="11" fill="#1e40af">${label}</text>
+          ${ring}
+          <line x1="0" y1="0" x2="0" y2="30" stroke="${stroke}" stroke-width="1.8"/>
+          <line x1="5" y1="5" x2="5" y2="25" stroke="${stroke}" stroke-width="1.8"/>
+          <line x1="5" y1="15" x2="-12" y2="15" stroke="${stroke}" stroke-width="1.8"/>
+          <line x1="0" y1="5" x2="15" y2="5" stroke="${stroke}" stroke-width="1.8"/>
+          <line x1="0" y1="25" x2="15" y2="25" stroke="${stroke}" stroke-width="1.8"/>
+          <text x="20" y="20" font-weight="bold" font-size="11" fill="${fill}">${label}${isFault ? '!' : ''}</text>
         </g>
       `;
     }
 
-    function drawPMOS(x, y, label) {
+    function drawPMOS(x, y, label, isFault) {
+      const stroke = isFault ? '#e11d48' : '#0f172a';
+      const fill = isFault ? '#e11d48' : '#3730a3';
+      const ring = isFault
+        ? `<circle cx="4" cy="15" r="18" fill="#ffe4e6" fill-opacity="0.75" stroke="#e11d48" stroke-width="1.6" stroke-dasharray="3,2"/>`
+        : '';
       return `
         <g transform="translate(${x},${y})">
-          <line x1="0" y1="0" x2="0" y2="30" stroke="#0f172a" stroke-width="1.8"/>
-          <line x1="5" y1="5" x2="5" y2="25" stroke="#0f172a" stroke-width="1.8"/>
-          <circle cx="-3" cy="15" r="3" fill="none" stroke="#0f172a" stroke-width="1.5"/>
-          <line x1="-6" y1="15" x2="-15" y2="15" stroke="#0f172a" stroke-width="1.8"/>
-          <line x1="0" y1="5" x2="15" y2="5" stroke="#0f172a" stroke-width="1.8"/>
-          <line x1="0" y1="25" x2="15" y2="25" stroke="#0f172a" stroke-width="1.8"/>
-          <text x="20" y="20" font-weight="bold" font-size="11" fill="#3730a3">${label}</text>
+          ${ring}
+          <line x1="0" y1="0" x2="0" y2="30" stroke="${stroke}" stroke-width="1.8"/>
+          <line x1="5" y1="5" x2="5" y2="25" stroke="${stroke}" stroke-width="1.8"/>
+          <circle cx="-3" cy="15" r="3" fill="none" stroke="${stroke}" stroke-width="1.5"/>
+          <line x1="-6" y1="15" x2="-15" y2="15" stroke="${stroke}" stroke-width="1.8"/>
+          <line x1="0" y1="5" x2="15" y2="5" stroke="${stroke}" stroke-width="1.8"/>
+          <line x1="0" y1="25" x2="15" y2="25" stroke="${stroke}" stroke-width="1.8"/>
+          <text x="20" y="20" font-weight="bold" font-size="11" fill="${fill}">${label}${isFault ? '!' : ''}</text>
         </g>
       `;
     }
 
-    function draw5TTextbookSVG() {
+    function draw5TTextbookSVG(badIds) {
       return `
-        <svg width="300" height="320" viewBox="0 0 300 320">
-          <line x1="40" y1="20" x2="260" y2="20" stroke="#0f172a" stroke-width="3"/>
-          <text x="150" y="15" font-weight="extrabold" font-size="12" text-anchor="middle" fill="#4f46e5">VDD</text>
+        <svg viewBox="0 0 310 315" class="w-full max-w-[310px] h-auto">
+          <line x1="40" y1="20" x2="270" y2="20" stroke="#0f172a" stroke-width="3"/>
+          <text x="155" y="14" font-weight="extrabold" font-size="12" text-anchor="middle" fill="#4f46e5">VDD</text>
 
-          ${drawPMOS(80, 40, 'M3')}
-          ${drawPMOS(200, 40, 'M4')}
-          ${drawNMOS(80, 140, 'M1')}
-          ${drawNMOS(200, 140, 'M2')}
-          ${drawNMOS(140, 230, 'M5')}
+          ${drawPMOS(85, 40, 'M3', badIds.has('M3'))}
+          ${drawPMOS(205, 40, 'M4', badIds.has('M4'))}
+          ${drawNMOS(85, 140, 'M1', badIds.has('M1'))}
+          ${drawNMOS(205, 140, 'M2', badIds.has('M2'))}
+          ${drawNMOS(145, 230, 'M5', badIds.has('M5'))}
 
-          <line x1="95" y1="20" x2="95" y2="40" stroke="#0f172a" stroke-width="1.8"/>
-          <line x1="215" y1="20" x2="215" y2="40" stroke="#0f172a" stroke-width="1.8"/>
+          <line x1="100" y1="20" x2="100" y2="40" stroke="#0f172a" stroke-width="1.8"/>
+          <line x1="220" y1="20" x2="220" y2="40" stroke="#0f172a" stroke-width="1.8"/>
+          <line x1="100" y1="70" x2="100" y2="140" stroke="#0f172a" stroke-width="1.8"/>
+          <line x1="220" y1="70" x2="220" y2="140" stroke="#0f172a" stroke-width="1.8"/>
 
-          <line x1="95" y1="70" x2="95" y2="140" stroke="#0f172a" stroke-width="1.8"/>
-          <line x1="215" y1="70" x2="215" y2="140" stroke="#0f172a" stroke-width="1.8"/>
+          <line x1="70" y1="55" x2="70" y2="100" stroke="#4f46e5" stroke-width="1.8"/>
+          <line x1="70" y1="100" x2="100" y2="100" stroke="#4f46e5" stroke-width="1.8"/>
+          <line x1="70" y1="55" x2="190" y2="55" stroke="#4f46e5" stroke-width="1.8"/>
+          <circle cx="100" cy="100" r="2.5" fill="#4f46e5"/>
 
-          <line x1="65" y1="55" x2="65" y2="100" stroke="#4f46e5" stroke-width="1.8"/>
-          <line x1="65" y1="100" x2="95" y2="100" stroke="#4f46e5" stroke-width="1.8"/>
-          <line x1="65" y1="55" x2="185" y2="55" stroke="#4f46e5" stroke-width="1.8"/>
-          <circle cx="95" cy="100" r="2.5" fill="#4f46e5"/>
+          <line x1="73" y1="155" x2="38" y2="155" stroke="#2563eb" stroke-width="1.8"/>
+          <text x="33" y="159" font-weight="bold" font-size="10" text-anchor="end" fill="#2563eb">Vin1</text>
 
-          <line x1="68" y1="155" x2="35" y2="155" stroke="#2563eb" stroke-width="1.8"/>
-          <text x="30" y="159" font-weight="bold" font-size="10" text-anchor="end" fill="#2563eb">Vin1</text>
+          <line x1="193" y1="155" x2="272" y2="155" stroke="#2563eb" stroke-width="1.8"/>
+          <text x="277" y="159" font-weight="bold" font-size="10" text-anchor="start" fill="#2563eb">Vin2</text>
 
-          <line x1="188" y1="155" x2="265" y2="155" stroke="#2563eb" stroke-width="1.8"/>
-          <text x="270" y="159" font-weight="bold" font-size="10" text-anchor="start" fill="#2563eb">Vin2</text>
+          <line x1="220" y1="105" x2="272" y2="105" stroke="#16a34a" stroke-width="2"/>
+          <circle cx="220" cy="105" r="3" fill="#16a34a"/>
+          <text x="277" y="109" font-weight="extrabold" font-size="11" fill="#16a34a">Vout</text>
 
-          <line x1="215" y1="105" x2="270" y2="105" stroke="#16a34a" stroke-width="2"/>
-          <circle cx="215" cy="105" r="3" fill="#16a34a"/>
-          <text x="275" y="109" font-weight="extrabold" font-size="11" fill="#16a34a">out</text>
+          <line x1="100" y1="165" x2="100" y2="200" stroke="#0f172a" stroke-width="1.8"/>
+          <line x1="220" y1="165" x2="220" y2="200" stroke="#0f172a" stroke-width="1.8"/>
+          <line x1="100" y1="200" x2="220" y2="200" stroke="#0f172a" stroke-width="1.8"/>
+          <line x1="160" y1="200" x2="160" y2="230" stroke="#0f172a" stroke-width="1.8"/>
 
-          <line x1="95" y1="165" x2="95" y2="200" stroke="#0f172a" stroke-width="1.8"/>
-          <line x1="215" y1="165" x2="215" y2="200" stroke="#0f172a" stroke-width="1.8"/>
-          <line x1="95" y1="200" x2="215" y2="200" stroke="#0f172a" stroke-width="1.8"/>
-          <line x1="155" y1="200" x2="155" y2="230" stroke="#0f172a" stroke-width="1.8"/>
+          <line x1="133" y1="245" x2="95" y2="245" stroke="#d97706" stroke-width="1.8"/>
+          <text x="90" y="249" font-weight="bold" font-size="10" text-anchor="end" fill="#d97706">Vb</text>
 
-          <line x1="128" y1="245" x2="90" y2="245" stroke="#d97706" stroke-width="1.8"/>
-          <text x="85" y="249" font-weight="bold" font-size="10" text-anchor="end" fill="#d97706">Vb</text>
-
-          <line x1="155" y1="260" x2="155" y2="290" stroke="#0f172a" stroke-width="1.8"/>
-          <line x1="135" y1="290" x2="175" y2="290" stroke="#0f172a" stroke-width="2.5"/>
-          <line x1="145" y1="294" x2="165" y2="294" stroke="#0f172a" stroke-width="1.8"/>
+          <line x1="160" y1="260" x2="160" y2="290" stroke="#0f172a" stroke-width="1.8"/>
+          <line x1="140" y1="290" x2="180" y2="290" stroke="#0f172a" stroke-width="2.5"/>
+          <line x1="150" y1="294" x2="170" y2="294" stroke="#0f172a" stroke-width="1.8"/>
         </svg>
       `;
     }
 
-    function drawTwoStageTextbookSVG() {
+    function drawTwoStageTextbookSVG(badIds) {
       return `
-        <svg width="320" height="320" viewBox="0 0 320 320">
-          <line x1="20" y1="20" x2="300" y2="20" stroke="#0f172a" stroke-width="3"/>
-          <text x="160" y="15" font-weight="extrabold" font-size="12" text-anchor="middle" fill="#4f46e5">VDD</text>
+        <svg viewBox="0 0 325 315" class="w-full max-w-[325px] h-auto">
+          <line x1="20" y1="20" x2="305" y2="20" stroke="#0f172a" stroke-width="3"/>
+          <text x="162" y="14" font-weight="extrabold" font-size="12" text-anchor="middle" fill="#4f46e5">VDD</text>
 
           <circle cx="45" cy="70" r="10" fill="none" stroke="#2563eb" stroke-width="1.8"/>
           <path d="M 45 64 L 45 76 M 45 76 L 42 72 M 45 76 L 48 72" stroke="#2563eb" stroke-width="1.5"/>
           <text x="30" y="74" font-weight="bold" font-size="9" fill="#2563eb">Iref</text>
           <line x1="45" y1="20" x2="45" y2="60" stroke="#0f172a" stroke-width="1.8"/>
           <line x1="45" y1="80" x2="45" y2="185" stroke="#0f172a" stroke-width="1.8"/>
-          ${drawNMOS(45, 185, 'M8')}
+          ${drawNMOS(45, 185, 'M8', badIds.has('M8'))}
 
-          ${drawPMOS(110, 40, 'M3')}
-          ${drawPMOS(175, 40, 'M4')}
+          ${drawPMOS(110, 40, 'M3', badIds.has('M3'))}
+          ${drawPMOS(175, 40, 'M4', badIds.has('M4'))}
           <line x1="125" y1="20" x2="125" y2="40" stroke="#0f172a" stroke-width="1.8"/>
           <line x1="190" y1="20" x2="190" y2="40" stroke="#0f172a" stroke-width="1.8"/>
 
@@ -660,8 +1139,8 @@
           <line x1="95" y1="90" x2="125" y2="90" stroke="#4f46e5" stroke-width="1.8"/>
           <line x1="95" y1="55" x2="160" y2="55" stroke="#4f46e5" stroke-width="1.8"/>
 
-          ${drawNMOS(110, 115, 'M1')}
-          ${drawNMOS(175, 115, 'M2')}
+          ${drawNMOS(110, 115, 'M1', badIds.has('M1'))}
+          ${drawNMOS(175, 115, 'M2', badIds.has('M2'))}
           <line x1="125" y1="70" x2="125" y2="115" stroke="#0f172a" stroke-width="1.8"/>
           <line x1="190" y1="70" x2="190" y2="115" stroke="#0f172a" stroke-width="1.8"/>
 
@@ -670,14 +1149,14 @@
           <line x1="163" y1="130" x2="145" y2="130" stroke="#2563eb" stroke-width="1.8"/>
           <text x="140" y="134" font-weight="bold" font-size="9" text-anchor="end" fill="#2563eb">Vin_p</text>
 
-          ${drawNMOS(142, 185, 'M5')}
+          ${drawNMOS(142, 185, 'M5', badIds.has('M5'))}
           <line x1="125" y1="145" x2="125" y2="170" stroke="#0f172a" stroke-width="1.8"/>
           <line x1="190" y1="145" x2="190" y2="170" stroke="#0f172a" stroke-width="1.8"/>
           <line x1="125" y1="170" x2="190" y2="170" stroke="#0f172a" stroke-width="1.8"/>
           <line x1="157" y1="170" x2="157" y2="185" stroke="#0f172a" stroke-width="1.8"/>
 
-          ${drawPMOS(250, 40, 'M6')}
-          ${drawNMOS(250, 185, 'M7')}
+          ${drawPMOS(250, 40, 'M6', badIds.has('M6'))}
+          ${drawNMOS(250, 185, 'M7', badIds.has('M7'))}
           <line x1="265" y1="20" x2="265" y2="40" stroke="#0f172a" stroke-width="1.8"/>
           <line x1="265" y1="70" x2="265" y2="185" stroke="#0f172a" stroke-width="1.8"/>
 
@@ -702,8 +1181,8 @@
           <line x1="33" y1="200" x2="33" y2="160" stroke="#d97706" stroke-width="1.8"/>
           <line x1="33" y1="160" x2="45" y2="160" stroke="#d97706" stroke-width="1.8"/>
 
-          <line x1="20" y1="280" x2="300" y2="280" stroke="#0f172a" stroke-width="3"/>
-          <text x="160" y="295" font-weight="extrabold" font-size="11" text-anchor="middle">VSS (GND)</text>
+          <line x1="20" y1="280" x2="305" y2="280" stroke="#0f172a" stroke-width="3"/>
+          <text x="162" y="295" font-weight="extrabold" font-size="11" text-anchor="middle">VSS (GND)</text>
           <line x1="60" y1="215" x2="60" y2="280" stroke="#0f172a" stroke-width="1.8"/>
           <line x1="157" y1="215" x2="157" y2="280" stroke="#0f172a" stroke-width="1.8"/>
           <line x1="265" y1="215" x2="265" y2="280" stroke="#0f172a" stroke-width="1.8"/>
